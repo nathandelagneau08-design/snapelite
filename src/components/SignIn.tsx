@@ -8,7 +8,7 @@ import { SegmentedControl } from "./ui/SegmentedControl";
 
 type Mode = "connexion" | "inscription" | "oubli";
 
-const MIN_PASSWORD = 8;
+const MIN_PASSWORD = 6;
 
 /** Messages d'erreur Supabase, traduits et sans jargon. */
 function friendly(message: string): string {

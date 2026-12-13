@@ -5,7 +5,7 @@ import { useEffect, useState } from "react";
 import { createSupabaseBrowser } from "@/lib/supabase/browser";
 import { Button, ButtonLink } from "./ui/Button";
 
-const MIN_PASSWORD = 8;
+const MIN_PASSWORD = 6;
 
 /** Choix d'un nouveau mot de passe, après le clic sur le lien reçu par e-mail (la session est déjà ouverte par /auth/callback). */
 export function ResetPassword() {
