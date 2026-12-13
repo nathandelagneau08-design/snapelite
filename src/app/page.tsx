@@ -81,7 +81,7 @@ export default function Home() {
               <ButtonLink href="/studio" variant="cta" size="lg" className="h-14 px-9 text-[16px]">
                 Générer ma première photo <Arrow />
               </ButtonLink>
-              <p className="text-[12px] text-faint">Connexion en un clic avec GitHub. Sans mot de passe.</p>
+              <p className="text-[12px] text-faint">Crée ton compte en quelques secondes avec ton e-mail.</p>
             </div>
           </Reveal>
 

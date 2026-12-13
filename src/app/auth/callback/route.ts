@@ -2,7 +2,7 @@ import { NextResponse, type NextRequest } from "next/server";
 import { createSupabaseServer } from "@/lib/supabase/server";
 import { safeNextPath } from "@/lib/supabase/config";
 
-/** Retour de GitHub via Supabase : échange le code contre une session, puis envoie vers le studio. */
+/** Retour d'un lien e-mail (confirmation de compte ou mot de passe oublié) : échange le code contre une session, puis redirige. */
 export async function GET(request: NextRequest) {
   const url = request.nextUrl;
   const code = url.searchParams.get("code");

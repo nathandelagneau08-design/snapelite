@@ -21,8 +21,8 @@ const QUESTIONS = [
     a: `Ta photo est envoyée au modèle d'image de Google (Gemini) le temps de la retouche. Le résultat est conservé dans ton espace privé, visible de toi seul, jusqu'à la suppression de ton compte. Rien n'est publié.`,
   },
   {
-    q: "Pourquoi se connecter avec GitHub ?",
-    a: "La connexion protège le studio : seules les personnes connectées peuvent lancer une retouche. Et tu n'as aucun mot de passe à créer.",
+    q: "Pourquoi faut-il un compte ?",
+    a: "Le compte protège tes photos et ton abonnement : seules les personnes connectées peuvent lancer une retouche, et toi seul retrouves tes résultats. Il suffit d'un e-mail et d'un mot de passe.",
   },
 ];
 

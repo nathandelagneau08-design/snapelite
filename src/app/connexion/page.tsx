@@ -25,7 +25,7 @@ export default function ConnexionPage() {
             Ouvre ton studio.
           </h1>
           <p className="mt-4 animate-rise text-[15px] leading-relaxed text-muted [animation-delay:120ms]">
-            Connecte-toi avec ton compte GitHub pour retoucher tes photos. Pas de mot de passe à créer.
+            Connecte-toi, ou crée ton compte en quelques secondes avec ton adresse e-mail.
           </p>
 
           <div className="mt-9 animate-rise [animation-delay:180ms]">
@@ -45,7 +45,7 @@ export default function ConnexionPage() {
         </div>
 
         <p className="text-[12px] text-faint">
-          GitHub ne partage avec {BRAND} que ton nom, ton pseudo, ton avatar et ton adresse e-mail.
+          {BRAND} n&apos;utilise ton adresse e-mail que pour ton compte et tes factures. Ton mot de passe est chiffré : personne ne peut le lire.
         </p>
       </div>
 

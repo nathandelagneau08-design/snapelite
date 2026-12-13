@@ -18,7 +18,7 @@ export default function Confidentialite() {
         <h2>Les données que nous traitons</h2>
         <ul>
           <li>
-            <strong>Compte</strong> : nom, pseudo, avatar et adresse e-mail fournis par GitHub quand tu te connectes.
+            <strong>Compte</strong> : adresse e-mail et mot de passe que tu choisis à la création du compte. Le mot de passe est chiffré (haché) : ni nous ni personne ne peut le lire.
           </li>
           <li>
             <strong>Photos et demandes</strong> : la photo que tu importes, ta demande écrite, et l&apos;image retouchée générée.
@@ -46,13 +46,10 @@ export default function Confidentialite() {
             hors de l&apos;Union européenne.
           </li>
           <li>
-            <strong>Supabase</strong> : base de données, connexion et stockage privé de tes images.
+            <strong>Supabase</strong> : base de données, comptes et e-mails de confirmation, stockage privé de tes images.
           </li>
           <li>
             <strong>Stripe</strong> : paiement et facturation.
-          </li>
-          <li>
-            <strong>GitHub</strong> : connexion à ton compte.
           </li>
           <li>
             <strong>Hébergeur du site</strong> : {LEGAL.host}.
