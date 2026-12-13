@@ -2,7 +2,7 @@
 
 import { loadStripe, type Stripe } from "@stripe/stripe-js";
 import { EmbeddedCheckout, EmbeddedCheckoutProvider } from "@stripe/react-stripe-js";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { PLANS, type PlanId } from "@/lib/plans";
 import { Button } from "./ui/Button";
 
@@ -27,7 +27,8 @@ export function Paywall({ open, onClose, generationId, reason, onPaid }: Props) 
   const [plan, setPlan] = useState<PlanId | null>(null);
   const [current, setCurrent] = useState<PlanId | null>(null);
   const closeRef = useRef<HTMLButtonElement>(null);
-  const stripePromise = useMemo<Promise<Stripe | null> | null>(() => (PUBLISHABLE_KEY ? loadStripe(PUBLISHABLE_KEY) : null), []);
+  // Stripe.js n'est chargé qu'au moment du paiement (dans le navigateur), jamais pendant la génération de la page.
+  const [stripePromise, setStripePromise] = useState<Promise<Stripe | null> | null>(null);
 
   useEffect(() => {
     if (!open) return;
@@ -71,7 +72,8 @@ export function Paywall({ open, onClose, generationId, reason, onPaid }: Props) 
         body: JSON.stringify({ plan: chosen, generationId, terms: true }),
       });
       const data = await res.json().catch(() => ({}));
-      if (data.clientSecret && stripePromise) {
+      if (data.clientSecret && PUBLISHABLE_KEY) {
+        setStripePromise(loadStripe(PUBLISHABLE_KEY));
         setPlan(chosen);
         setClientSecret(data.clientSecret);
         return;
