@@ -5,9 +5,10 @@ import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Arrow, Button } from "./ui/Button";
 import { SegmentedControl } from "./ui/SegmentedControl";
-import { BILLING_EVENT } from "@/lib/plans";
+import { BILLING_EVENT, OPEN_PAYWALL_EVENT } from "@/lib/plans";
 import { Paywall } from "./Paywall";
 import { GenerationLoader } from "./GenerationLoader";
+import { SaveSheet } from "./SaveSheet";
 
 type Phase = "idle" | "generating" | "done";
 type View = "before" | "after";
@@ -22,6 +23,8 @@ interface EditResult {
   /** Pas de vraie génération (plus d'essai ou de retouche) : on montre la photo d'origine très floutée. */
   teaser?: boolean;
   quota?: boolean;
+  /** Le flou n'a pas pu être calculé à l'avance : on le fait en CSS (plus lourd). */
+  cssBlur?: boolean;
 }
 
 interface PhotoMeta {
@@ -39,6 +42,36 @@ const MAX_REFERENCE = 10 * 1024 * 1024;
 
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
+/**
+ * Copie très floue d'une photo, calculée dans le navigateur : on la réduit très fort puis on l'agrandit par étapes.
+ * L'image obtenue est légère et déjà floue, donc aucun filtre CSS coûteux n'est nécessaire (fluide sur téléphone).
+ */
+async function blurredCopy(src: string): Promise<string> {
+  const img = new Image();
+  img.src = src;
+  await img.decode();
+  const ratio = img.naturalHeight / img.naturalWidth;
+  const widths = [26, 130, 540];
+  let from: CanvasImageSource = img;
+  let canvas = document.createElement("canvas");
+  for (const w of widths) {
+    canvas = document.createElement("canvas");
+    canvas.width = w;
+    canvas.height = Math.max(1, Math.round(w * ratio));
+    const ctx = canvas.getContext("2d");
+    if (!ctx) throw new Error("canvas");
+    ctx.imageSmoothingEnabled = true;
+    ctx.imageSmoothingQuality = "high";
+    ctx.drawImage(from, 0, 0, canvas.width, canvas.height);
+    from = canvas;
+  }
+  return await new Promise((resolve, reject) =>
+    canvas.toBlob((b) => (b ? resolve(URL.createObjectURL(b)) : reject(new Error("blob"))), "image/jpeg", 0.82),
+  );
+}
+
+const isTouchDevice = () => typeof window !== "undefined" && window.matchMedia("(pointer: coarse)").matches;
+
 export function Studio() {
   const router = useRouter();
   const [file, setFile] = useState<File | null>(null);
@@ -54,11 +87,14 @@ export function Studio() {
   const [elapsed, setElapsed] = useState(0);
   const [dragging, setDragging] = useState(false);
   const [revealKey, setRevealKey] = useState(0);
-  const [paywall, setPaywall] = useState<"download" | "limit" | null>(null);
+  const [paywall, setPaywall] = useState<"download" | "limit" | "upgrade" | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [reference, setReference] = useState<File | null>(null);
   const [referenceUrl, setReferenceUrl] = useState<string | null>(null);
   const [refDragging, setRefDragging] = useState(false);
+  const [saveSheet, setSaveSheet] = useState<string | null>(null);
+  /** Photo prête à être partagée : préparée d'avance, car le partage doit partir directement d'un appui. */
+  const shareFile = useRef<File | null>(null);
   const refInput = useRef<HTMLInputElement>(null);
   const returnHandled = useRef(false);
   const submitRef = useRef<() => void>(() => {});
@@ -74,6 +110,29 @@ export function Studio() {
     return () => clearInterval(id);
   }, [busy]);
 
+  // « Gérer mon abonnement » (menu du compte) peut demander d'ouvrir le paywall pour changer d'offre.
+  useEffect(() => {
+    const open = () => setPaywall("upgrade");
+    window.addEventListener(OPEN_PAYWALL_EVENT, open);
+    return () => window.removeEventListener(OPEN_PAYWALL_EVENT, open);
+  }, []);
+
+  // Prépare la photo déverrouillée pour le partage / l'enregistrement sur téléphone.
+  useEffect(() => {
+    shareFile.current = null;
+    if (!result || result.locked) return;
+    let live = true;
+    fetch(result.url)
+      .then((r) => r.blob())
+      .then((b) => {
+        if (live) shareFile.current = new File([b], `snapelite-${Date.now()}.jpg`, { type: b.type || "image/jpeg" });
+      })
+      .catch(() => {});
+    return () => {
+      live = false;
+    };
+  }, [result]);
+
   /** Après un paiement : attend l'activation, puis débloque la photo (affichée ou téléchargée selon le cas). */
   const finishPayment = useCallback(async (photo: string | null, how: "show" | "download") => {
     setPaywall(null);
@@ -87,12 +146,18 @@ export function Studio() {
           if (res?.ok) {
             const url = URL.createObjectURL(await res.blob());
             if (how === "download") {
-              const a = document.createElement("a");
-              a.href = url;
-              a.download = `snapelite-${photo.slice(0, 8)}.jpg`;
-              a.click();
-              setTimeout(() => URL.revokeObjectURL(url), 10_000);
-              setNotice("Abonnement activé. Ta photo en pleine qualité est téléchargée.");
+              if (isTouchDevice()) {
+                // Sur téléphone, un téléchargement automatique est souvent refusé : on affiche la photo à enregistrer.
+                setSaveSheet(url);
+                setNotice("Abonnement activé. Enregistre ta photo en pleine qualité.");
+              } else {
+                const a = document.createElement("a");
+                a.href = url;
+                a.download = `snapelite-${photo.slice(0, 8)}.jpg`;
+                a.click();
+                setTimeout(() => URL.revokeObjectURL(url), 10_000);
+                setNotice("Abonnement activé. Ta photo en pleine qualité est téléchargée.");
+              }
             } else {
               setResult((r) => (r ? { ...r, url, locked: false, teaser: false } : r));
               setRevealKey((k) => k + 1);
@@ -219,8 +284,10 @@ export function Studio() {
       if (data.billing) window.dispatchEvent(new CustomEvent(BILLING_EVENT, { detail: data.billing }));
       if (res.status === 402 && (data.paywall || data.quota) && preview) {
         // Plus d'essai ni de retouche : on déroule l'animation jusqu'au bout, puis la photo apparaît floutée et verrouillée.
+        const blurring = blurredCopy(preview).catch(() => null);
         await sleep(Math.max(0, TEASER_MS - (Date.now() - started)));
-        setResult({ url: preview, width: 0, height: 0, locked: true, teaser: true, quota: !!data.quota });
+        const blurred = await blurring;
+        setResult({ url: blurred ?? preview, width: 0, height: 0, locked: true, teaser: true, quota: !!data.quota, cssBlur: !blurred });
         setView("after");
         setRevealKey((k) => k + 1);
         setPhase("done");
@@ -269,16 +336,32 @@ export function Studio() {
     fileInput.current?.click();
   }
 
-  function download() {
+  async function download() {
     if (!result) return;
     if (result.locked) {
       setPaywall(result.teaser ? "limit" : "download");
       return;
     }
+    // Téléphone : feuille de partage (« Enregistrer l'image »), sinon la photo s'affiche pour un appui long.
+    if (isTouchDevice()) {
+      const file = shareFile.current;
+      if (file && typeof navigator.canShare === "function" && navigator.canShare({ files: [file] })) {
+        try {
+          await navigator.share({ files: [file] });
+          return;
+        } catch (err) {
+          if ((err as DOMException)?.name === "AbortError") return;
+        }
+      }
+      setSaveSheet(result.url);
+      return;
+    }
     const a = document.createElement("a");
     a.href = result.url;
     a.download = `snapelite-${new Date().toISOString().slice(0, 19).replace(/[:T]/g, "-")}.jpg`;
+    document.body.appendChild(a);
     a.click();
+    a.remove();
   }
 
   const holdHandlers = {
@@ -368,12 +451,13 @@ export function Studio() {
               alt=""
               aria-hidden
               draggable={false}
-              className="pointer-events-none absolute top-1/2 left-1/2 h-[88%] w-[78%] max-w-[560px] -translate-x-1/2 -translate-y-1/2 scale-[1.25] animate-fade-in rounded-[40px] object-cover opacity-80 blur-[70px] saturate-[2.2]"
+              className="pointer-events-none absolute top-1/2 left-1/2 h-[88%] w-[78%] max-w-[560px] -translate-x-1/2 -translate-y-1/2 scale-[1.2] transform-gpu animate-fade-in rounded-[40px] object-cover opacity-80 blur-[36px] saturate-[2.2]"
             />
           )}
           <div
-            className={`relative animate-scale-in overflow-hidden rounded-[22px] ${result?.locked && !showBefore ? "shadow-[0_0_0_1px_rgba(255,255,255,0.14),0_30px_80px_-20px_rgba(0,0,0,0.7)]" : ""} ${phase === "done" ? "cursor-grab active:cursor-grabbing" : ""}`}
-            {...(phase === "done" ? holdHandlers : {})}
+            className={`relative animate-scale-in overflow-hidden rounded-[22px] ${result?.locked && !showBefore ? "shadow-[0_0_0_1px_rgba(255,255,255,0.14),0_30px_80px_-20px_rgba(0,0,0,0.7)]" : ""} ${phase === "done" && !result?.locked ? "cursor-grab active:cursor-grabbing" : ""}`}
+            // Maintenir pour comparer : inutile (et gênant) sur une photo verrouillée, sinon le bouton « Débloquer » disparaît au toucher.
+            {...(phase === "done" && !result?.locked ? holdHandlers : {})}
           >
             <img
               src={preview}
@@ -385,7 +469,7 @@ export function Studio() {
               }}
               onError={() => setError("Aperçu indisponible pour ce format. La retouche reste possible.")}
               className={`block max-h-[min(68vh,640px)] w-auto max-w-full select-none transition-[opacity,filter] duration-700 ${
-                busy ? "scale-[1.02] opacity-30 blur-md saturate-50" : ""
+                busy ? "scale-[1.02] opacity-30 blur-md saturate-50" : result?.locked && !showBefore ? "opacity-0" : ""
               }`}
             />
 
@@ -395,9 +479,10 @@ export function Studio() {
                 src={result.url}
                 alt="Résultat"
                 draggable={false}
-                className={`absolute inset-0 h-full w-full animate-wipe select-none object-cover transition-opacity duration-300 ${
-                  showBefore ? "opacity-0" : "opacity-100"
-                } ${result.teaser ? "scale-110 blur-2xl" : ""}`}
+                // Verrouillé : fondu simple, jamais de balayage qui laisserait entrevoir la photo nette.
+                className={`absolute inset-0 h-full w-full select-none object-cover transition-opacity duration-300 ${
+                  result.locked ? "animate-fade-in" : "animate-wipe"
+                } ${showBefore ? "opacity-0" : "opacity-100"} ${result.cssBlur ? "scale-110 blur-2xl" : ""}`}
               />
             )}
 
@@ -412,7 +497,7 @@ export function Studio() {
                     WebkitMaskImage: "radial-gradient(ellipse at center, transparent 30%, #000 85%)",
                     maskImage: "radial-gradient(ellipse at center, transparent 30%, #000 85%)",
                   }}
-                  className="pointer-events-none absolute inset-0 h-full w-full scale-125 object-cover blur-[40px] saturate-150"
+                  className="pointer-events-none absolute inset-0 h-full w-full scale-125 transform-gpu object-cover blur-[22px] saturate-150"
                 />
                 <div aria-hidden className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_center,rgba(5,6,13,0.15),rgba(5,6,13,0.55))]" />
                 <div className="absolute inset-0 flex items-center justify-center px-5">
@@ -594,6 +679,8 @@ export function Studio() {
           </p>
         </form>
       )}
+
+      {saveSheet && <SaveSheet url={saveSheet} onClose={() => setSaveSheet(null)} />}
 
       <Paywall
         open={paywall !== null}

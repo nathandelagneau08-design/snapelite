@@ -66,7 +66,7 @@ export default function Home() {
         <section className="mx-auto max-w-[1100px] px-5 pt-16 text-center sm:px-8 sm:pt-24">
           <Reveal>
             <p className="mx-auto inline-flex items-center gap-2 rounded-full bg-white/[0.06] px-4 py-1.5 text-[12px] text-ink-2 ring-1 ring-white/10">
-              <span className="h-1.5 w-1.5 rounded-full bg-glow shadow-[0_0_8px_var(--color-glow)]" /> Retouche photo par IA · ultra-réaliste
+              <span className="h-1.5 w-1.5 rounded-full bg-glow shadow-[0_0_8px_var(--color-glow)]" /> Retouche photo · ultra-réaliste
             </p>
             <h1 className="mt-8 text-[clamp(3rem,8.5vw,7rem)] leading-[0.95] font-semibold tracking-[-0.055em] text-ink">
               Ajoute le <span className={GRADIENT}>luxe</span>.
@@ -90,14 +90,14 @@ export default function Home() {
             <div className="rounded-[26px] bg-white/[0.05] p-2.5 ring-1 ring-white/15 backdrop-blur-xl [mask-image:linear-gradient(to_bottom,black_70%,transparent)] sm:p-3.5">
               <div className="grid grid-cols-2 gap-2.5 overflow-hidden rounded-[18px] bg-canvas-2 p-2.5 sm:gap-3.5 sm:p-3.5">
                 <figure className="relative overflow-hidden rounded-[12px]">
-                  <img src="/gallery/w-daytona-before.jpg" alt="Photo d'origine" className="block aspect-[3/4] w-full object-cover" />
+                  <img src="/gallery/c-parking-before.jpg" alt="Photo d'origine" className="block aspect-[3/4] w-full object-cover" />
                   <figcaption className="absolute top-3 left-3 rounded-full bg-black/60 px-2.5 py-1 text-[11px] font-medium text-white backdrop-blur">Avant</figcaption>
                 </figure>
                 <figure className="relative overflow-hidden rounded-[12px]">
-                  <img src="/gallery/w-daytona-after.jpg" alt="Après la retouche" className="block aspect-[3/4] w-full object-cover" />
+                  <img src="/gallery/c-parking-after.jpg" alt="Après la retouche" className="block aspect-[3/4] w-full object-cover" />
                   <figcaption className="absolute top-3 left-3 rounded-full bg-glow px-2.5 py-1 text-[11px] font-semibold text-[#04112a]">Après</figcaption>
-                  <span className="absolute right-3 bottom-3 left-3 rounded-xl bg-black/65 px-4 py-2.5 text-left text-[13px] text-white backdrop-blur">
-                    «&nbsp;Ajoute une Rolex Daytona à mon poignet droit&nbsp;»
+                  <span className="absolute right-3 bottom-3 left-3 rounded-xl bg-black/65 px-3 py-2 text-left text-[12px] leading-snug text-white backdrop-blur sm:px-4 sm:py-2.5 sm:text-[13px]">
+                    «&nbsp;Remplace la Clio blanche par une Ferrari 296 GTB rouge&nbsp;»
                   </span>
                 </figure>
               </div>

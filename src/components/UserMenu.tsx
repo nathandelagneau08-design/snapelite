@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { createSupabaseBrowser } from "@/lib/supabase/browser";
+import { ManageSubscription } from "./ManageSubscription";
 
 interface Profile {
   name: string;
@@ -18,7 +19,7 @@ export function UserMenu() {
   const [open, setOpen] = useState(false);
   const [leaving, setLeaving] = useState(false);
   const [subscribed, setSubscribed] = useState(false);
-  const [portalError, setPortalError] = useState<string | null>(null);
+  const [manageOpen, setManageOpen] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [deleting, setDeleting] = useState(false);
   const [deleteError, setDeleteError] = useState<string | null>(null);
@@ -60,14 +61,6 @@ export function UserMenu() {
       document.removeEventListener("keydown", onKey);
     };
   }, [open]);
-
-  async function openPortal() {
-    setPortalError(null);
-    const res = await fetch("/api/billing/portal", { method: "POST" }).catch(() => null);
-    const data = await res?.json().catch(() => ({}));
-    if (data?.url) window.location.assign(data.url);
-    else setPortalError(data?.error ?? "Indisponible pour le moment.");
-  }
 
   async function deleteAccount() {
     setDeleting(true);
@@ -133,13 +126,15 @@ export function UserMenu() {
             <button
               role="menuitem"
               type="button"
-              onClick={openPortal}
+              onClick={() => {
+                setOpen(false);
+                setManageOpen(true);
+              }}
               className="flex w-full rounded-[9px] px-3 py-2 text-left text-[13px] text-ink transition-colors hover:bg-canvas-2"
             >
               Gérer mon abonnement
             </button>
           )}
-          {portalError && <p className="px-3 py-1.5 text-[12px] text-danger">{portalError}</p>}
           <button
             role="menuitem"
             type="button"
@@ -189,6 +184,8 @@ export function UserMenu() {
           </div>
         </div>
       )}
+
+      <ManageSubscription open={manageOpen} onClose={() => setManageOpen(false)} />
     </div>
   );
 }

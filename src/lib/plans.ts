@@ -37,3 +37,6 @@ export interface BillingStatus {
 
 /** Évènement navigateur : le studio annonce le nouvel état, l'en-tête l'affiche. */
 export const BILLING_EVENT = "snapelite:billing";
+
+/** Évènement navigateur : le menu du compte demande au studio d'ouvrir le paywall (changer d'offre). */
+export const OPEN_PAYWALL_EVENT = "snapelite:open-paywall";

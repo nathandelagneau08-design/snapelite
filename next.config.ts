@@ -11,6 +11,7 @@ const securityHeaders = [
 const nextConfig: NextConfig = {
   // Développement seulement : permet d'ouvrir le serveur local via 127.0.0.1 (sans effet en production).
   allowedDevOrigins: ["127.0.0.1"],
+  devIndicators: false,
   async headers() {
     return [{ source: "/:path*", headers: securityHeaders }];
   },
