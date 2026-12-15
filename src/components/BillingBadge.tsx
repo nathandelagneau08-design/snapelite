@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { BILLING_EVENT, planById, type BillingStatus } from "@/lib/plans";
+import { BILLING_EVENT, OPEN_PAYWALL_EVENT, planById, type BillingStatus } from "@/lib/plans";
 
 /** Retouches restantes (abonné) ou essais gratuits restants, mis à jour par le studio. */
 export function BillingBadge() {
@@ -30,13 +30,17 @@ export function BillingBadge() {
       ? `${left} ${left === 1 ? "essai gratuit" : "essais gratuits"}`
       : "Sans abonnement";
 
-  return (
-    <span
-      className={`inline-flex h-8 items-center rounded-full px-3.5 text-[13px] tabular-nums shadow-[inset_0_0_0_1px_var(--color-line-strong)] ${
-        status.subscribed && left === 0 ? "text-danger" : "text-ink"
-      }`}
-    >
-      {label}
-    </span>
-  );
+  const className = `inline-flex h-8 items-center rounded-full px-3.5 text-[13px] tabular-nums shadow-[inset_0_0_0_1px_var(--color-line-strong)] ${
+    status.subscribed && left === 0 ? "text-danger" : "text-ink"
+  }`;
+
+  // Sans abonnement, le badge ouvre directement les offres.
+  if (!status.subscribed) {
+    return (
+      <button type="button" onClick={() => window.dispatchEvent(new Event(OPEN_PAYWALL_EVENT))} className={`${className} transition-colors hover:bg-white/5`}>
+        {label}
+      </button>
+    );
+  }
+  return <span className={className}>{label}</span>;
 }

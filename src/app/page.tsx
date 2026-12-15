@@ -96,7 +96,7 @@ export default function Home() {
                 <figure className="relative overflow-hidden rounded-[12px]">
                   <img src="/gallery/c-parking-after.jpg" alt="Après la retouche" className="block aspect-[3/4] w-full object-cover" />
                   <figcaption className="absolute top-3 left-3 rounded-full bg-glow px-2.5 py-1 text-[11px] font-semibold text-[#04112a]">Après</figcaption>
-                  <span className="absolute right-3 bottom-3 left-3 rounded-xl bg-black/65 px-3 py-2 text-left text-[12px] leading-snug text-white backdrop-blur sm:px-4 sm:py-2.5 sm:text-[13px]">
+                  <span className="absolute right-3 bottom-3 left-3 hidden rounded-xl sm:block bg-black/65 px-3 py-2 text-left text-[12px] leading-snug text-white backdrop-blur sm:px-4 sm:py-2.5 sm:text-[13px]">
                     «&nbsp;Remplace la Clio blanche par une Ferrari 296 GTB rouge&nbsp;»
                   </span>
                 </figure>

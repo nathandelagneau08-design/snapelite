@@ -113,7 +113,7 @@ export function Paywall({ open, onClose, generationId, reason, onPaid }: Props) 
       ? "Ton résultat reste flouté sans abonnement. Avec une offre, tu récupères cette photo en pleine qualité, au format d'origine."
       : "Un abonnement te donne des retouches chaque mois, en pleine qualité et au format d'origine.";
 
-  const chip = reason === "download" ? "Ta photo est prête" : reason === "upgrade" ? "Changer d'offre" : "Plus de retouche disponible";
+  const chip = reason === "download" ? "Ta photo est prête" : reason === "upgrade" ? (current ? "Changer d'offre" : "Nos offres") : "Plus de retouche disponible";
 
   function cta(p: Plan, className: string, size: "md" | "lg") {
     const disabled = pending !== null || (current !== null && (p.id === current || current === "pro"));

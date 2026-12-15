@@ -474,16 +474,18 @@ export function Studio() {
             />
 
             {result && (
-              <img
-                key={revealKey}
-                src={result.url}
-                alt="Résultat"
-                draggable={false}
-                // Verrouillé : fondu simple, jamais de balayage qui laisserait entrevoir la photo nette.
-                className={`absolute inset-0 h-full w-full select-none object-cover transition-opacity duration-300 ${
-                  result.locked ? "animate-fade-in" : "animate-wipe"
-                } ${showBefore ? "opacity-0" : "opacity-100"} ${result.cssBlur ? "scale-110 blur-2xl" : ""}`}
-              />
+              // Verrouillé : fondu simple porté par un conteneur (une animation qui garde son état final
+              // forcerait l'opacité de l'image et garderait la version floue par-dessus « Avant »).
+              <div key={revealKey} className={`absolute inset-0 ${result.locked ? "animate-fade-in" : ""}`}>
+                <img
+                  src={result.url}
+                  alt="Résultat"
+                  draggable={false}
+                  className={`h-full w-full select-none object-cover transition-opacity duration-300 ${
+                    result.locked ? "" : "animate-wipe"
+                  } ${showBefore ? "opacity-0" : "opacity-100"} ${result.cssBlur ? "scale-110 blur-2xl" : ""}`}
+                />
+              </div>
             )}
 
             {result?.locked && !showBefore && (
